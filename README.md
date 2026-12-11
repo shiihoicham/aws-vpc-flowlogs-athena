@@ -12,7 +12,7 @@
 ### Thành viên
 
 - Doãn Huy (24110093)
-- 
+- Nguyễn Phạm Thanh Tín (24110136)
 
 ## Sơ đồ kiến trúc
 
