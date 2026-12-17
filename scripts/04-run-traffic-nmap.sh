@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run this script ON Scanner-EC2:
+# Run this script ON Scanner-EC2 (if using SSM Session Manager, cd /tmp first):
+#   cd /tmp
+#   curl -fsSL https://raw.githubusercontent.com/shiihoicham/aws-vpc-flowlogs-athena/week2-infra-traffic/scripts/04-run-traffic-nmap.sh -o 04-run-traffic-nmap.sh
 #   bash 04-run-traffic-nmap.sh <TARGET_PRIVATE_IP>
 
 TARGET_IP="${1:-}"
