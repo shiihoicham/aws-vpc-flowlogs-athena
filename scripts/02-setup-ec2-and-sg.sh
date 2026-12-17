@@ -19,11 +19,11 @@ fi
 
 SUBNET_ID="$(aws ec2 describe-subnets \
   --region "${AWS_REGION}" \
-  --filters "Name=vpc-id,Values=${VPC_ID}" "Name=cidr-block,Values=${SUBNET_CIDR}" \
+  --filters "Name=vpc-id,Values=${VPC_ID}" \
   --query "Subnets[0].SubnetId" --output text)"
 
 if [[ "${SUBNET_ID}" == "None" || -z "${SUBNET_ID}" ]]; then
-  echo "ERROR: Public subnet ${SUBNET_CIDR} not found. Run scripts/01-setup-network.sh first." >&2
+  echo "ERROR: No subnet found in ${VPC_ID}. Run scripts/01-setup-network.sh first." >&2
   exit 1
 fi
 

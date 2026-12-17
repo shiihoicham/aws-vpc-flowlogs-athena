@@ -4,10 +4,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/env.sh"
 
-echo "=== [1/4] Checking existing public subnet in ${VPC_ID} ==="
+tag_resource() {
+  local resource_id="$1"
+  aws ec2 create-tags \
+    --region "${AWS_REGION}" \
+    --resources "${resource_id}" \
+    --tags "Key=Project,Value=${TAG_PROJECT}" "Key=Owner,Value=${TAG_OWNER}" >/dev/null
+}
+
+echo "=== [1/4] Checking existing subnet in ${VPC_ID} ==="
 SUBNET_ID="$(aws ec2 describe-subnets \
   --region "${AWS_REGION}" \
-  --filters "Name=vpc-id,Values=${VPC_ID}" "Name=cidr-block,Values=${SUBNET_CIDR}" \
+  --filters "Name=vpc-id,Values=${VPC_ID}" \
   --query "Subnets[0].SubnetId" --output text)"
 
 if [[ "${SUBNET_ID}" == "None" || -z "${SUBNET_ID}" ]]; then
@@ -20,7 +28,9 @@ if [[ "${SUBNET_ID}" == "None" || -z "${SUBNET_ID}" ]]; then
     --query "Subnet.SubnetId" --output text)"
   echo "Created subnet: ${SUBNET_ID}"
 else
-  echo "Reusing existing subnet: ${SUBNET_ID}"
+  SUBNET_EXISTING_CIDR="$(aws ec2 describe-subnets --region "${AWS_REGION}" --subnet-ids "${SUBNET_ID}" --query "Subnets[0].CidrBlock" --output text)"
+  echo "Reusing existing subnet: ${SUBNET_ID} (${SUBNET_EXISTING_CIDR})"
+  tag_resource "${SUBNET_ID}"
 fi
 
 aws ec2 modify-subnet-attribute \
@@ -46,13 +56,21 @@ if [[ "${IGW_ID}" == "None" || -z "${IGW_ID}" ]]; then
   echo "Created & attached IGW: ${IGW_ID}"
 else
   echo "Reusing existing IGW: ${IGW_ID}"
+  tag_resource "${IGW_ID}"
 fi
 
 echo "=== [3/4] Checking Public Route Table ==="
 RTB_ID="$(aws ec2 describe-route-tables \
   --region "${AWS_REGION}" \
-  --filters "Name=vpc-id,Values=${VPC_ID}" "Name=tag:Name,Values=flowlogs-public-rtb" \
+  --filters "Name=association.subnet-id,Values=${SUBNET_ID}" \
   --query "RouteTables[0].RouteTableId" --output text)"
+
+if [[ "${RTB_ID}" == "None" || -z "${RTB_ID}" ]]; then
+  RTB_ID="$(aws ec2 describe-route-tables \
+    --region "${AWS_REGION}" \
+    --filters "Name=vpc-id,Values=${VPC_ID}" "Name=association.main,Values=true" \
+    --query "RouteTables[0].RouteTableId" --output text)"
+fi
 
 if [[ "${RTB_ID}" == "None" || -z "${RTB_ID}" ]]; then
   RTB_ID="$(aws ec2 create-route-table \
@@ -60,9 +78,14 @@ if [[ "${RTB_ID}" == "None" || -z "${RTB_ID}" ]]; then
     --vpc-id "${VPC_ID}" \
     --tag-specifications "ResourceType=route-table,Tags=[{Key=Name,Value=flowlogs-public-rtb},{Key=Project,Value=${TAG_PROJECT}},{Key=Owner,Value=${TAG_OWNER}}]" \
     --query "RouteTable.RouteTableId" --output text)"
-  echo "Created route table: ${RTB_ID}"
+  aws ec2 associate-route-table \
+    --region "${AWS_REGION}" \
+    --subnet-id "${SUBNET_ID}" \
+    --route-table-id "${RTB_ID}" >/dev/null
+  echo "Created & associated route table: ${RTB_ID}"
 else
   echo "Reusing existing route table: ${RTB_ID}"
+  tag_resource "${RTB_ID}"
 fi
 
 aws ec2 create-route \
@@ -70,19 +93,6 @@ aws ec2 create-route \
   --route-table-id "${RTB_ID}" \
   --destination-cidr-block "0.0.0.0/0" \
   --gateway-id "${IGW_ID}" >/dev/null 2>&1 || true
-
-ASSOC_ID="$(aws ec2 describe-route-tables \
-  --region "${AWS_REGION}" \
-  --route-table-ids "${RTB_ID}" \
-  --query "RouteTables[0].Associations[?SubnetId=='${SUBNET_ID}'].RouteTableAssociationId | [0]" \
-  --output text)"
-
-if [[ "${ASSOC_ID}" == "None" || -z "${ASSOC_ID}" ]]; then
-  aws ec2 associate-route-table \
-    --region "${AWS_REGION}" \
-    --subnet-id "${SUBNET_ID}" \
-    --route-table-id "${RTB_ID}" >/dev/null
-fi
 
 echo "=== [4/4] Network Summary ==="
 echo "VPC_ID=${VPC_ID}"
