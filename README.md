@@ -31,6 +31,6 @@
 ## Tiến độ thực hiện (4 tuần)
 
 - [x] Tuần 1: Chốt đề tài, thiết kế sơ đồ kiến trúc và khởi tạo repository
-- [ ] Tuần 2: Cấu hình VPC, EC2, S3 và bật VPC Flow Logs (Parquet / Custom Format)
+- [x] Tuần 2: Cấu hình VPC, EC2, S3 và bật VPC Flow Logs (Parquet / Custom Format)
 - [ ] Tuần 3: Cấu hình Glue Partition Projection và viết các query Athena phát hiện bất thường
 - [ ] Tuần 4: Tạo lưu lượng kiểm thử, lưu minh chứng và hoàn thiện báo cáo
