@@ -1,0 +1,4 @@
+mode,query_execution_id,data_scanned_bytes,execution_time_ms
+filtered_day_and_hour,215863ed-45ce-46a3-b961-4c780a5bd756,3526,465
+filtered_day_only,b28790f3-ef32-4702-afc4-ff3f108b75e2,5289,578
+unfiltered_month,978661c8-7481-4ee4-bfdf-e2a5916641ba,5778,942

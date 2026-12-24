@@ -1,0 +1,4 @@
+"traffic_scope","unique_sources","unique_dst_ports","total_flows","rejected_flows","accepted_flows","reject_rate_pct","total_bytes"
+"INTERNAL_VPC_TRAFFIC","2","1027","5689","2549","3140","44.81","356372"
+"EXTERNAL_INTERNET_INBOUND","710","918","1285","864","421","67.24","117877402"
+"INTERNAL_TO_INTERNET_EGRESS","2","2","421","0","421","0.0","516961"
