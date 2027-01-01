@@ -33,4 +33,11 @@
 - [x] Tuần 1: Chốt đề tài, thiết kế sơ đồ kiến trúc và khởi tạo repository
 - [x] Tuần 2: Cấu hình VPC, EC2, S3 và bật VPC Flow Logs (Parquet / Custom Format)
 - [x] Tuần 3: Cấu hình Glue Partition Projection và viết các query Athena phát hiện bất thường
-- [ ] Tuần 4: Tạo lưu lượng kiểm thử, lưu minh chứng và hoàn thiện báo cáo
+- [x] Tuần 4: Tạo lưu lượng kiểm thử (Slow Scan `-T2`, SSH Probe), đóng gói Athena Views, lưu minh chứng, hoàn thiện báo cáo và thu dọn tài nguyên Lab
+
+## Tài nguyên chính trong repository
+
+- `scripts/`: tự động hóa dựng mạng/EC2/Flow Logs (`01..04`), chạy Athena CLI & benchmark (`env.sh`, `06`, `07`, `10`), mô phỏng Tuần 4 (`09-run-traffic-week4.sh`), vẽ biểu đồ (`08`, `11`) và thu dọn Lab (`99-cleanup-all.sh`).
+- `sql/`: DDL bảng Glue Partition Projection (`01`), truy vấn kiểm chứng & phát hiện bất thường (`02..07`), đóng gói 2 Athena Views `v_port_scan_alerts` & `v_external_scanners` (`08`, `09`).
+- `evidence/`: minh chứng ảnh AWS Console/CloudShell, kết quả CSV thực nghiệm và biểu đồ qua các tuần (`week1/` .. `week4/`).
+- `docs/`: báo cáo tiến độ từng tuần và báo cáo tổng kết cuối kỳ (`Report_W1.docx` .. `Report_W4.docx`).
