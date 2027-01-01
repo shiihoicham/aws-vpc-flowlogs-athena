@@ -65,3 +65,38 @@ athena_exec_and_wait() {
     --output text)"
   printf "%s\t%s\n" "${qid}" "${stats}"
 }
+
+split_sql_statements() {
+  # Split a multi-statement .sql file into NUL-delimited "<idx>\t<stmt>" records.
+  python3 - "$1" <<'PY'
+import sys
+
+lines = [l for l in open(sys.argv[1], "r", encoding="utf-8") if l.strip() and not l.lstrip().startswith("--")]
+for idx, stmt in enumerate([s.strip() for s in "".join(lines).split(";") if s.strip()], start=1):
+    sys.stdout.write(f"{idx}\t{stmt}\0")
+PY
+}
+
+run_sql_file_to_dir() {
+  # Execute all statements in $1 and optionally download each result CSV into $2 (skip download if empty).
+  local sql_path="$1"
+  local out_dir="${2:-}"
+  local base_name
+  base_name="$(basename "${sql_path}" .sql)"
+
+  echo "=== Running ${base_name} ==="
+  while IFS= read -r -d '' record; do
+    local idx="${record%%$'\t'*}"
+    local stmt="${record#*$'\t'}"
+    local label="${base_name}_q${idx}"
+    IFS=$'\t' read -r qid scanned_bytes exec_ms out_s3 < <(athena_exec_and_wait "${label}" "${stmt}")
+    if [[ -n "${out_dir}" ]]; then
+      mkdir -p "${out_dir}"
+      local csv_dest="${out_dir}/${label}.csv"
+      aws s3 cp "${out_s3}" "${csv_dest}" --region "${AWS_REGION}" >/dev/null
+      echo "OK | ${label} | qid=${qid} | scanned=${scanned_bytes} B | time=${exec_ms} ms | saved=${csv_dest}"
+    else
+      echo "OK | ${label} | qid=${qid} | scanned=${scanned_bytes} B | time=${exec_ms} ms"
+    fi
+  done < <(split_sql_statements "${sql_path}")
+}
